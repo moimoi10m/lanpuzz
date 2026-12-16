@@ -36,8 +36,9 @@ if (!window._flutter) {
 }
 _flutter.buildConfig = {"engineRevision":"1527ae0ec577a4ef50e65f6fefcfc1326707d9bf","builds":[{"compileTarget":"dart2js","renderer":"canvaskit","mainJsPath":"main.dart.js"},{}]};
 
-_flutter.loader.load({
-  serviceWorkerSettings: {
-    serviceWorkerVersion: "2583432594"
-  }
-});
+
+// Use a new cache key for the app entry point on each public release.
+for (const build of _flutter.buildConfig.builds) {
+  if (build.mainJsPath) build.mainJsPath += '?release=2';
+}
+_flutter.loader.load();

@@ -8,14 +8,6 @@ import 'share_link_stub.dart'
 
 const playUrl = 'https://moimoi10m.github.io/lanpuzz/';
 
-String dailyDate(DateTime now) {
-  return now
-      .toUtc()
-      .add(const Duration(hours: 9))
-      .toIso8601String()
-      .substring(0, 10);
-}
-
 void main() => runApp(const LandoltPuzzleApp());
 
 class LandoltPuzzleApp extends StatelessWidget {
@@ -128,48 +120,31 @@ class MainMenuPage extends StatelessWidget {
                     width: double.infinity,
                     height: 48,
                     child: FilledButton.icon(
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('フリープレイ'),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const DifficultySelectPage(),
+                      icon: const Icon(Icons.touch_app),
+                      label: const Text('初めての方'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LandoltPuzzlePage(
+                            difficulty: Difficulty.one,
+                            practice: true,
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.touch_app),
-                        label: const Text('1手で練習'),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const LandoltPuzzlePage(
-                              difficulty: Difficulty.one,
-                              practice: true,
-                            ),
-                          ),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('遊んだことがある方'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DifficultySelectPage(),
                         ),
                       ),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.calendar_today),
-                        label: const Text('今日の1問'),
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => LandoltPuzzlePage(
-                              difficulty: Difficulty.two,
-                              daily: dailyDate(DateTime.now()),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
@@ -299,7 +274,7 @@ class HowToPlayPage extends StatelessWidget {
             '・リセット：同じシャッフル状態に戻します。\n'
             '・新しい盤面：フリープレイで別の問題を作ります。\n'
             '・難易度変更：ゲーム中でも難易度選択に戻せます。\n'
-            '・ヒント：最初は注目する範囲を表示します。もう一度押すと、次に押すマスが分かります。',
+            '・ヒントは1盤面につき5回まで使えます。最初は注目する範囲を表示します。もう一度押すと、次に押すマスが分かります。',
             style: t.bodyLarge,
           ),
           const SizedBox(height: 18),
@@ -351,12 +326,10 @@ class LandoltPuzzlePage extends StatefulWidget {
     super.key,
     required this.difficulty,
     this.practice = false,
-    this.daily,
   });
 
   final Difficulty difficulty;
   final bool practice;
-  final String? daily;
 
   @override
   State<LandoltPuzzlePage> createState() => _LandoltPuzzlePageState();
@@ -380,12 +353,10 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
   Timer? _highlightTimer;
   static const _practiceCell = Point<int>(1, 1);
 
-  String get _gameLabel => widget.practice
-      ? '1手で練習'
-      : widget.daily != null
-      ? '今日の1問｜${widget.daily}'
-      : '${_difficulty.label}（${_size}×${_size}）';
-  int _hintLeft = 3; // 残り回数
+  String get _gameLabel =>
+      widget.practice ? '1手で練習' : '${_difficulty.label}（${_size}×${_size}）';
+  static const _hintLimit = 5;
+  int _hintLeft = _hintLimit;
 
   // タイマー
   final Stopwatch _stopwatch = Stopwatch();
@@ -497,147 +468,50 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
   /// GF(2)（mod2）で A x = rhs を解く。解がなければ null。
   /// n<=36 なので Dart int のビットマスクで行列を持つ。
-  List<int>? _solveMod2(List<int> rhs) {
-    final n = _size * _size;
-    final rows = List<int>.filled(n, 0);
-
-    // row i = 係数bit(0..n-1) + 右辺bit(n)
-    for (int cell = 0; cell < n; cell++) {
-      final cr = cell ~/ _size;
-      final cc = cell % _size;
-
-      int mask = 0;
-      for (int mv = 0; mv < n; mv++) {
-        final mr = mv ~/ _size;
-        final mc = mv % _size;
-        if (_moveAffects(mr, mc, cr, cc)) {
-          mask |= (1 << mv);
-        }
-      }
-      if ((rhs[cell] & 1) == 1) {
-        mask |= (1 << n); // augmented
-      }
-      rows[cell] = mask;
-    }
-
-    final where = List<int>.filled(n, -1);
-    int r = 0;
-
-    for (int c = 0; c < n && r < n; c++) {
-      int pivot = -1;
-      for (int i = r; i < n; i++) {
-        if (((rows[i] >> c) & 1) == 1) {
-          pivot = i;
-          break;
-        }
-      }
-      if (pivot == -1) continue;
-
-      // swap
-      final tmp = rows[pivot];
-      rows[pivot] = rows[r];
-      rows[r] = tmp;
-
-      where[c] = r;
-
-      // eliminate all other rows
-      for (int i = 0; i < n; i++) {
-        if (i == r) continue;
-        if (((rows[i] >> c) & 1) == 1) {
-          rows[i] ^= rows[r];
-        }
-      }
-
-      r++;
-    }
-
-    // inconsistency: 係数0で rhs=1 の行があれば解なし
-    final coeffMask = (1 << n) - 1;
-    for (int i = 0; i < n; i++) {
-      final coeff = rows[i] & coeffMask;
-      final b = (rows[i] >> n) & 1;
-      if (coeff == 0 && b == 1) return null;
-    }
-
-    // solution（自由変数は0）
-    final x = List<int>.filled(n, 0);
-    for (int c = 0; c < n; c++) {
-      final rr = where[c];
-      if (rr != -1) {
-        x[c] = (rows[rr] >> n) & 1;
-      }
-    }
-    return x;
-  }
-
-  /// 現在盤面 -> 「全マス同一向き」への解（押す回数 0..3）
-  /// 押下総量が最小の解を返す
+  // Once the taps in the first row are chosen, each subsequent row
+  // is forced by the row above it. Try all first rows for each target.
   List<int>? _bestSolutionToUniform() {
-    final n = _size * _size;
+    final taps = List.generate(_size, (_) => List<int>.filled(_size, 0));
+    List<int>? best;
+    var bestCost = _size * _size * 3 + 1;
+    final firstRowCount = 1 << (2 * _size);
 
-    // 現在盤面を1次元化
-    final cur = List<int>.filled(n, 0);
-    for (int rr = 0; rr < _size; rr++) {
-      for (int cc = 0; cc < _size; cc++) {
-        cur[rr * _size + cc] = _board[rr][cc];
-      }
-    }
-
-    List<int>? bestX;
-    int bestCost = 1 << 30;
-
-    for (int target = 0; target < 4; target++) {
-      // b = target - cur (mod4)
-      final b = List<int>.filled(n, 0);
-      final b0 = List<int>.filled(n, 0);
-      for (int i = 0; i < n; i++) {
-        b[i] = _mod4(target - cur[i]);
-        b0[i] = b[i] & 1;
-      }
-
-      // 1) mod2: A x0 = b0
-      final x0 = _solveMod2(b0);
-      if (x0 == null) continue;
-
-      // 2) d = (b - A x0) mod4 は {0,2} になるので、t = d/2 (mod2)
-      final t = List<int>.filled(n, 0);
-      for (int cell = 0; cell < n; cell++) {
-        final cr = cell ~/ _size;
-        final cc = cell % _size;
-
-        int sumMod4 = 0;
-        for (int mv = 0; mv < n; mv++) {
-          if (x0[mv] == 0) continue;
-          final mr = mv ~/ _size;
-          final mc = mv % _size;
-          if (_moveAffects(mr, mc, cr, cc)) {
-            sumMod4 = (sumMod4 + 1) & 3; // mod4
+    for (var target = 0; target < 4; target++) {
+      for (var seed = 0; seed < firstRowCount; seed++) {
+        for (var col = 0; col < _size; col++) {
+          taps[0][col] = (seed >> (2 * col)) & 3;
+        }
+        var cost = 0;
+        var valid = true;
+        for (var row = 0; row < _size && valid; row++) {
+          for (var col = 0; col < _size; col++) {
+            cost += taps[row][col];
+            if (cost >= bestCost) {
+              valid = false;
+              break;
+            }
+            final current =
+                _board[row][col] +
+                taps[row][col] +
+                (row > 0 ? taps[row - 1][col] : 0) +
+                (col > 0 ? taps[row][col - 1] : 0) +
+                (col + 1 < _size ? taps[row][col + 1] : 0);
+            final needed = _mod4(target - current);
+            if (row + 1 < _size) {
+              taps[row + 1][col] = needed;
+            } else if (needed != 0) {
+              valid = false;
+              break;
+            }
           }
         }
-
-        final d = _mod4(b[cell] - sumMod4); // 0 or 2
-        t[cell] = (d >> 1) & 1; // 0 or 1
-      }
-
-      // 3) mod2: A x1 = t
-      final x1 = _solveMod2(t);
-      if (x1 == null) continue;
-
-      // 合成：x = x0 + 2*x1（0..3）
-      final x = List<int>.filled(n, 0);
-      int cost = 0;
-      for (int i = 0; i < n; i++) {
-        x[i] = x0[i] + 2 * x1[i];
-        cost += x[i];
-      }
-
-      if (cost < bestCost) {
-        bestCost = cost;
-        bestX = x;
+        if (valid) {
+          bestCost = cost;
+          best = [for (final row in taps) ...row];
+        }
       }
     }
-
-    return bestX;
+    return best;
   }
 
   /// 「次に押すべきマス」を1つ返す（押すのは1回でOK）
@@ -680,10 +554,8 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
     });
   }
 
-  String get _shareText {
-    final mode = widget.daily == null ? '' : '今日の1問（${widget.daily}） ';
-    return 'Lanpuzz ${mode}${_size}×${_size}を$_moves手・${_format(_clearTime)}でクリア！';
-  }
+  String get _shareText =>
+      'Lanpuzz ${_size}×${_size}を$_moves手・${_format(_clearTime)}でクリア！';
 
   void _shareResult() {
     final link = Uri.https('x.com', '/intent/tweet', {
@@ -738,22 +610,18 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
     _size = _difficulty.boardSize;
 
-    final day = widget.daily;
     if (widget.practice) {
       _board = List.generate(_size, (_) => List.filled(_size, 0));
       for (var i = 0; i < 3; i++) {
         _applyMove(_practiceCell.x, _practiceCell.y, countMove: false);
       }
     } else {
-      final random = day == null
-          ? _rng
-          : Random(int.parse(day.replaceAll('-', '')));
       do {
         _board = List.generate(_size, (_) => List.filled(_size, 0));
         for (var i = 0; i < _difficulty.shuffleMoves; i++) {
           _applyMove(
-            random.nextInt(_size),
-            random.nextInt(_size),
+            _rng.nextInt(_size),
+            _rng.nextInt(_size),
             countMove: false,
           );
         }
@@ -767,7 +635,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
     _revealHint = false;
     _highlightTimer?.cancel();
     _lastTap = null;
-    _hintLeft = 3;
+    _hintLeft = _hintLimit;
 
     _startTimer();
     setState(() {});
@@ -785,7 +653,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
     _revealHint = false;
     _highlightTimer?.cancel();
     _lastTap = null;
-    _hintLeft = 3;
+    _hintLeft = _hintLimit;
 
     _startTimer();
     setState(() {});
@@ -859,7 +727,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
             onPressed: _reset,
             icon: const Icon(Icons.refresh),
           ),
-          if (!widget.practice && widget.daily == null)
+          if (!widget.practice)
             IconButton(
               tooltip: '新しい盤面',
               onPressed: _newGame,
@@ -1000,11 +868,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                                 timeText: _format(_clearTime),
                                 moves: _moves,
                                 difficultyLabel: _gameLabel,
-                                newLabel: widget.practice
-                                    ? '4×4で遊ぶ'
-                                    : widget.daily != null
-                                    ? 'もう一度'
-                                    : '新しいゲーム',
+                                newLabel: widget.practice ? '4×4で遊ぶ' : '新しいゲーム',
                                 onNew: widget.practice
                                     ? () =>
                                           Navigator.of(context).pushReplacement(

@@ -1,6 +1,20 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'share_link_stub.dart'
+    if (dart.library.js_interop) 'share_link_web.dart';
+
+const playUrl = 'https://moimoi10m.github.io/lanpuzz/';
+
+String dailyDate(DateTime now) {
+  return now
+      .toUtc()
+      .add(const Duration(hours: 9))
+      .toIso8601String()
+      .substring(0, 10);
+}
 
 void main() => runApp(const LandoltPuzzleApp());
 
@@ -68,93 +82,127 @@ class MainMenuPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // ---- LOGO ----
-                SizedBox(
-                  height: 160,
-                  child: Center(
-                    child: Container(
-                      width: 480,
-                      height: 140,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: Colors.red, width: 2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Image.asset(
-                        'assets/logo_web.jpg',
-                        fit: BoxFit.contain,
-                        frameBuilder: (context, child, frame, _) {
-                          if (frame == null) {
-                            return const Center(child: Text('loading logo...'));
-                          }
-                          return child;
-                        },
-                        errorBuilder: (context, error, _) {
-                          return Text('logo error: $error');
-                        },
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // ---- LOGO ----
+                  SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: Container(
+                        width: 480,
+                        height: 140,
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Colors.red, width: 2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Image.asset(
+                          'assets/logo_web.jpg',
+                          fit: BoxFit.contain,
+                          frameBuilder: (context, child, frame, _) {
+                            if (frame == null) {
+                              return const Center(
+                                child: Text('loading logo...'),
+                              );
+                            }
+                            return child;
+                          },
+                          errorBuilder: (context, error, _) {
+                            return Text('logo error: $error');
+                          },
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: FilledButton.icon(
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('スタート'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const DifficultySelectPage(),
-                        ),
-                      );
-                    },
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('フリープレイ'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const DifficultySelectPage(),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.menu_book),
-                    label: const Text('遊び方'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const HowToPlayPage(),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.touch_app),
+                        label: const Text('1手で練習'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const LandoltPuzzlePage(
+                              difficulty: Difficulty.one,
+                              practice: true,
+                            ),
+                          ),
                         ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.help_outline),
-                    label: const Text('ヘルプ'),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const HelpPage(),
+                      ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.calendar_today),
+                        label: const Text('今日の1問'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => LandoltPuzzlePage(
+                              difficulty: Difficulty.two,
+                              daily: dailyDate(DateTime.now()),
+                            ),
+                          ),
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.menu_book),
+                      label: const Text('遊び方'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const HowToPlayPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.help_outline),
+                      label: const Text('ヘルプ'),
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const HelpPage()),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -175,7 +223,7 @@ class DifficultySelectPage extends StatelessWidget {
       return Card(
         child: ListTile(
           title: Text('${d.label}（${d.boardSize}×${d.boardSize}）'),
-          subtitle: Text('シャッフル: ${d.shuffleMoves}手'),
+          subtitle: Text(['入門', '標準', '上級'][d.index]),
           trailing: const Icon(Icons.chevron_right),
           onTap: () {
             Navigator.of(context).push(
@@ -230,7 +278,10 @@ class HowToPlayPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('ルール', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            'ルール',
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 10),
           Text(
             '1) マスをタップすると、そのマスと上下左右のマスが回転します。\n'
@@ -239,13 +290,16 @@ class HowToPlayPage extends StatelessWidget {
             style: t.bodyLarge,
           ),
           const SizedBox(height: 18),
-          Text('操作', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            '操作',
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 10),
           Text(
             '・リセット：同じシャッフル状態に戻します。\n'
-            '・新規（シャッフル）：新しい問題を作ります。\n'
+            '・新しい盤面：フリープレイで別の問題を作ります。\n'
             '・難易度変更：ゲーム中でも難易度選択に戻せます。\n'
-            '・ヒント：右上の電球から最大3回まで使えます（次に押すべきマスが光ります。光ったマスを1回押すだけでOK）。',
+            '・ヒント：最初は注目する範囲を表示します。もう一度押すと、次に押すマスが分かります。',
             style: t.bodyLarge,
           ),
           const SizedBox(height: 18),
@@ -269,7 +323,10 @@ class HelpPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('よくある質問', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            'よくある質問',
+            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 10),
           Text(
             'Q. 途中でわからなくなった\n'
@@ -293,9 +350,13 @@ class LandoltPuzzlePage extends StatefulWidget {
   const LandoltPuzzlePage({
     super.key,
     required this.difficulty,
+    this.practice = false,
+    this.daily,
   });
 
   final Difficulty difficulty;
+  final bool practice;
+  final String? daily;
 
   @override
   State<LandoltPuzzlePage> createState() => _LandoltPuzzlePageState();
@@ -313,7 +374,17 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
   late List<List<int>> _initialBoard;
 
   // --- ヒント：次に押すべきマスを光らせる（3回制限） ---
-  Point<int>? _hintCell; // 光らせるマス（r,c）
+  Point<int>? _hintCell;
+  bool _revealHint = false;
+  Point<int>? _lastTap;
+  Timer? _highlightTimer;
+  static const _practiceCell = Point<int>(1, 1);
+
+  String get _gameLabel => widget.practice
+      ? '1手で練習'
+      : widget.daily != null
+      ? '今日の1問｜${widget.daily}'
+      : '${_difficulty.label}（${_size}×${_size}）';
   int _hintLeft = 3; // 残り回数
 
   // タイマー
@@ -344,6 +415,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
   @override
   void dispose() {
     _ticker?.cancel();
+    _highlightTimer?.cancel();
     _clearCtrl.dispose();
     super.dispose();
   }
@@ -356,13 +428,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
   void _applyMove(int r, int c, {required bool countMove}) {
     // 自身 + 上下左右 を CW 回転
-    const deltas = [
-      (0, 0),
-      (-1, 0),
-      (1, 0),
-      (0, -1),
-      (0, 1),
-    ];
+    const deltas = [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)];
 
     for (final (dr, dc) in deltas) {
       final rr = r + dr;
@@ -595,25 +661,58 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
   void _showHint() {
     if (_showClearOverlay) return;
+    if (_hintCell != null && !_revealHint) {
+      setState(() => _revealHint = true);
+      return;
+    }
     if (_hintLeft <= 0) return;
-
     final cell = _computeHintCell();
-    if (cell == null) return;
-
+    if (cell == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('この盤面のヒントを計算できませんでした。')));
+      return;
+    }
     setState(() {
       _hintCell = cell;
+      _revealHint = false;
       _hintLeft--;
     });
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('光ったマスを1回押してください')),
-    );
+  String get _shareText {
+    final mode = widget.daily == null ? '' : '今日の1問（${widget.daily}） ';
+    return 'Lanpuzz ${mode}${_size}×${_size}を$_moves手・${_format(_clearTime)}でクリア！';
+  }
+
+  void _shareResult() {
+    final link = Uri.https('x.com', '/intent/tweet', {
+      'text': _shareText,
+      'url': playUrl,
+    });
+    openShareLink(link.toString());
+  }
+
+  Future<void> _copyResult() async {
+    try {
+      await Clipboard.setData(ClipboardData(text: '$_shareText\n$playUrl'));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('結果とURLをコピーしました。')));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('コピーできませんでした。')));
+    }
   }
 
   // ---------- Clear handling ----------
   void _handleSolved() {
     _stopTimer();
-    _clearTime = _elapsed;
+    _clearTime = _stopwatch.elapsed;
+    _elapsed = _clearTime;
 
     _confetti = List.generate(120, (_) {
       return _ConfettiPiece(
@@ -639,22 +738,35 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
     _size = _difficulty.boardSize;
 
-    // 開始即クリアを確実に避ける：解状態→シャッフルを「解けてない状態になるまで」繰り返す
-    do {
+    final day = widget.daily;
+    if (widget.practice) {
       _board = List.generate(_size, (_) => List.filled(_size, 0));
-      final n = _difficulty.shuffleMoves;
-
-      for (int k = 0; k < n; k++) {
-        final r = _rng.nextInt(_size);
-        final c = _rng.nextInt(_size);
-        _applyMove(r, c, countMove: false);
+      for (var i = 0; i < 3; i++) {
+        _applyMove(_practiceCell.x, _practiceCell.y, countMove: false);
       }
-    } while (_isSolved());
+    } else {
+      final random = day == null
+          ? _rng
+          : Random(int.parse(day.replaceAll('-', '')));
+      do {
+        _board = List.generate(_size, (_) => List.filled(_size, 0));
+        for (var i = 0; i < _difficulty.shuffleMoves; i++) {
+          _applyMove(
+            random.nextInt(_size),
+            random.nextInt(_size),
+            countMove: false,
+          );
+        }
+      } while (_isSolved());
+    }
 
     _moves = 0;
     _initialBoard = _clone(_board);
 
     _hintCell = null;
+    _revealHint = false;
+    _highlightTimer?.cancel();
+    _lastTap = null;
     _hintLeft = 3;
 
     _startTimer();
@@ -670,6 +782,9 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
     // リセットは「最初の状態に戻る」のでヒントも復活
     _hintCell = null;
+    _revealHint = false;
+    _highlightTimer?.cancel();
+    _lastTap = null;
     _hintLeft = 3;
 
     _startTimer();
@@ -677,28 +792,32 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
   }
 
   void _onTapCell(int r, int c) {
-    if (_showClearOverlay) return;
+    if (_showClearOverlay || _isSolved()) return;
 
+    _highlightTimer?.cancel();
     setState(() {
-      _hintCell = null; // 光ったマスを押したら消える（仕様）
+      _lastTap = Point(r, c);
+      _hintCell = null;
+      _revealHint = false;
       _applyMove(r, c, countMove: true);
     });
 
-    if (_isSolved()) {
-      _handleSolved();
-    }
+    _highlightTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _lastTap = null);
+    });
+    if (_isSolved()) _handleSolved();
   }
 
   void _goDifficultySelect() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const DifficultySelectPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const DifficultySelectPage()));
   }
 
   void _goHowToPlay() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const HowToPlayPage()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const HowToPlayPage()));
   }
 
   // ---------- UI ----------
@@ -706,7 +825,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_difficulty.label}（${_size}×${_size}）'),
+        title: Text(_gameLabel),
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) {
@@ -722,35 +841,48 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
             ],
           ),
 
-          // ヒント（3回まで）
-          IconButton(
-            tooltip: 'ヒント（残り $_hintLeft）',
-            onPressed: (_hintLeft > 0 && !_showClearOverlay) ? _showHint : null,
-            icon: const Icon(Icons.lightbulb_outline),
-          ),
+          if (!widget.practice)
+            IconButton(
+              tooltip: _hintCell != null && !_revealHint
+                  ? '押すマスを表示'
+                  : 'ヒント（残り $_hintLeft）',
+              onPressed:
+                  !_isSolved() &&
+                      (_hintLeft > 0 || (_hintCell != null && !_revealHint))
+                  ? _showHint
+                  : null,
+              icon: const Icon(Icons.lightbulb_outline),
+            ),
 
           IconButton(
             tooltip: 'リセット',
             onPressed: _reset,
             icon: const Icon(Icons.refresh),
           ),
-          IconButton(
-            tooltip: '新規（シャッフル）',
-            onPressed: _newGame,
-            icon: const Icon(Icons.shuffle),
-          ),
+          if (!widget.practice && widget.daily == null)
+            IconButton(
+              tooltip: '新しい盤面',
+              onPressed: _newGame,
+              icon: const Icon(Icons.shuffle),
+            ),
         ],
       ),
       body: Stack(
         children: [
           Column(
             children: [
-              _TopBar(
-                moves: _moves,
-                elapsed: _format(_elapsed),
-                size: _size,
-                shuffleMoves: _difficulty.shuffleMoves,
-              ),
+              _TopBar(moves: _moves, elapsed: _format(_elapsed), size: _size),
+              if (widget.practice || _hintCell != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    widget.practice
+                        ? '色のついたマスをタップ。上下左右も一緒に回転します。'
+                        : _revealHint
+                        ? '光ったマスを1回押してください。'
+                        : '色のついた範囲に注目。電球をもう一度押すと、押すマスが分かります。',
+                  ),
+                ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -767,17 +899,32 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                           height: cellSize * _size,
                           child: GridView.builder(
                             physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: _size,
-                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: _size,
+                                ),
                             itemCount: _size * _size,
                             itemBuilder: (_, i) {
                               final r = i ~/ _size;
                               final c = i % _size;
                               final dir = _board[r][c];
-                              final isHint = (_hintCell != null &&
-                                  _hintCell!.x == r &&
-                                  _hintCell!.y == c);
+                              final cell = Point(r, c);
+                              final hint = _hintCell;
+                              final isHint =
+                                  (widget.practice &&
+                                      _moves == 0 &&
+                                      cell == _practiceCell) ||
+                                  (_revealHint && cell == hint);
+                              final inHintRegion =
+                                  hint != null &&
+                                  !_revealHint &&
+                                  (r < _size ~/ 2) == (hint.x < _size ~/ 2) &&
+                                  (c < _size ~/ 2) == (hint.y < _size ~/ 2);
+                              final tap = _lastTap;
+                              final rotated =
+                                  tap != null &&
+                                  _moveAffects(tap.x, tap.y, r, c);
+                              final colors = Theme.of(context).colorScheme;
 
                               return InkWell(
                                 onTap: () => _onTapCell(r, c),
@@ -785,34 +932,25 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                                   duration: const Duration(milliseconds: 180),
                                   margin: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHighest,
+                                    color: rotated
+                                        ? colors.tertiaryContainer
+                                        : inHintRegion || isHint
+                                        ? colors.primaryContainer
+                                        : colors.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: isHint
-                                          ? Theme.of(context).colorScheme.primary
-                                          : Theme.of(context)
-                                              .colorScheme
-                                              .outlineVariant,
+                                          ? colors.primary
+                                          : colors.outlineVariant,
                                       width: isHint ? 3 : 1,
                                     ),
-                                    boxShadow: isHint
-                                        ? [
-                                            BoxShadow(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .primary
-                                                  .withOpacity(0.25),
-                                              blurRadius: 10,
-                                              spreadRadius: 1,
-                                            ),
-                                          ]
-                                        : null,
                                   ),
                                   child: Center(
                                     child: CustomPaint(
-                                      size: Size(cellSize * 0.72, cellSize * 0.72),
+                                      size: Size(
+                                        cellSize * 0.72,
+                                        cellSize * 0.72,
+                                      ),
                                       painter: LandoltPainter(
                                         direction: dir,
                                         strokeWidth: max(3, cellSize * 0.08),
@@ -850,10 +988,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                           child: Container(color: Colors.black),
                         ),
                         CustomPaint(
-                          painter: ConfettiPainter(
-                            t: t,
-                            pieces: _confetti,
-                          ),
+                          painter: ConfettiPainter(t: t, pieces: _confetti),
                           child: const SizedBox.expand(),
                         ),
                         Center(
@@ -864,14 +999,34 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                               child: _ClearCard(
                                 timeText: _format(_clearTime),
                                 moves: _moves,
-                                difficultyLabel:
-                                    '${_difficulty.label}（${_size}×${_size}）',
-                                onNew: _newGame,
+                                difficultyLabel: _gameLabel,
+                                newLabel: widget.practice
+                                    ? '4×4で遊ぶ'
+                                    : widget.daily != null
+                                    ? 'もう一度'
+                                    : '新しいゲーム',
+                                onNew: widget.practice
+                                    ? () =>
+                                          Navigator.of(context).pushReplacement(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const LandoltPuzzlePage(
+                                                    difficulty: Difficulty.one,
+                                                  ),
+                                            ),
+                                          )
+                                    : _newGame,
+                                onShare: widget.practice || !supportsShareLink
+                                    ? null
+                                    : _shareResult,
+                                onCopy: widget.practice ? null : _copyResult,
                                 onClose: () {
                                   setState(() => _showClearOverlay = false);
                                 },
                                 onMenu: () {
-                                  Navigator.of(context).popUntil((r) => r.isFirst);
+                                  Navigator.of(
+                                    context,
+                                  ).popUntil((r) => r.isFirst);
                                 },
                               ),
                             ),
@@ -895,13 +1050,11 @@ class _TopBar extends StatelessWidget {
     required this.moves,
     required this.elapsed,
     required this.size,
-    required this.shuffleMoves,
   });
 
   final int moves;
   final String elapsed;
   final int size;
-  final int shuffleMoves;
 
   @override
   Widget build(BuildContext context) {
@@ -915,7 +1068,6 @@ class _TopBar extends StatelessWidget {
           Chip(label: Text('盤面: ${size}×$size')),
           Chip(label: Text('手数: $moves')),
           Chip(label: Text('タイム: $elapsed')),
-          Chip(label: Text('シャッフル: ${shuffleMoves}手')),
         ],
       ),
     );
@@ -928,6 +1080,9 @@ class _ClearCard extends StatelessWidget {
     required this.moves,
     required this.difficultyLabel,
     required this.onNew,
+    required this.newLabel,
+    required this.onShare,
+    required this.onCopy,
     required this.onClose,
     required this.onMenu,
   });
@@ -936,6 +1091,9 @@ class _ClearCard extends StatelessWidget {
   final int moves;
   final String difficultyLabel;
   final VoidCallback onNew;
+  final String newLabel;
+  final VoidCallback? onShare;
+  final VoidCallback? onCopy;
   final VoidCallback onClose;
   final VoidCallback onMenu;
 
@@ -953,8 +1111,8 @@ class _ClearCard extends StatelessWidget {
               Text(
                 'CLEAR!',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 10),
               Text(difficultyLabel),
@@ -967,18 +1125,19 @@ class _ClearCard extends StatelessWidget {
                 runSpacing: 10,
                 alignment: WrapAlignment.center,
                 children: [
-                  FilledButton(
-                    onPressed: onNew,
-                    child: const Text('新しいゲーム'),
-                  ),
-                  OutlinedButton(
-                    onPressed: onMenu,
-                    child: const Text('メインへ'),
-                  ),
-                  OutlinedButton(
-                    onPressed: onClose,
-                    child: const Text('閉じる'),
-                  ),
+                  if (onShare != null)
+                    FilledButton(
+                      onPressed: onShare,
+                      child: const Text('Xで結果を共有'),
+                    ),
+                  if (onCopy != null)
+                    OutlinedButton(
+                      onPressed: onCopy,
+                      child: const Text('結果をコピー'),
+                    ),
+                  FilledButton(onPressed: onNew, child: Text(newLabel)),
+                  OutlinedButton(onPressed: onMenu, child: const Text('メインへ')),
+                  OutlinedButton(onPressed: onClose, child: const Text('閉じる')),
                 ],
               ),
             ],
@@ -1106,10 +1265,7 @@ class _ConfettiPiece {
 }
 
 class ConfettiPainter extends CustomPainter {
-  ConfettiPainter({
-    required this.t,
-    required this.pieces,
-  });
+  ConfettiPainter({required this.t, required this.pieces});
 
   final double t; // 0..1
   final List<_ConfettiPiece> pieces;

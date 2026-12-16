@@ -39,6 +39,6 @@ _flutter.buildConfig = {"engineRevision":"1527ae0ec577a4ef50e65f6fefcfc1326707d9
 
 // Use a new cache key for the app entry point on each public release.
 for (const build of _flutter.buildConfig.builds) {
-  if (build.mainJsPath) build.mainJsPath += '?release=3';
+  if (build.mainJsPath) build.mainJsPath += '?release=4';
 }
 _flutter.loader.load();

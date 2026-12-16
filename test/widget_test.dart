@@ -46,9 +46,6 @@ void main() {
     for (var remaining = 5; remaining > 0; remaining--) {
       await tester.tap(find.byTooltip('ヒント（残り $remaining）'));
       await tester.pump();
-      expect(find.textContaining('色のついた範囲に注目'), findsOneWidget);
-      await tester.tap(find.byTooltip('押すマスを表示'));
-      await tester.pump();
       expect(find.text('光ったマスを1回押してください。'), findsOneWidget);
     }
     final exhausted = find.widgetWithIcon(IconButton, Icons.lightbulb_outline);

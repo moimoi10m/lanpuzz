@@ -274,7 +274,7 @@ class HowToPlayPage extends StatelessWidget {
             '・リセット：同じシャッフル状態に戻します。\n'
             '・新しい盤面：フリープレイで別の問題を作ります。\n'
             '・難易度変更：ゲーム中でも難易度選択に戻せます。\n'
-            '・ヒントは1盤面につき5回まで使えます。最初は注目する範囲を表示します。もう一度押すと、次に押すマスが分かります。',
+            '・ヒントは1盤面につき5回まで使えます。電球を押すと、次に押すマスがすぐに光ります。',
             style: t.bodyLarge,
           ),
           const SizedBox(height: 18),
@@ -305,11 +305,11 @@ class HelpPage extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Q. 途中でわからなくなった\n'
-            'A. 「リセット」で最初のシャッフルに戻せます。別問題にしたいなら「新規（シャッフル）」です。\n\n'
+            'A. 「リセット」で最初のシャッフルに戻せます。別の問題を遊ぶには「新しい盤面」を選びます。\n\n'
             'Q. 難易度を変えたい\n'
             'A. パズル画面の右上メニューから「難易度変更」で戻れます。\n\n'
             'Q. ヒントは何回まで？\n'
-            'A. 3回までです。次に押すべきマスが光ります。\n',
+            'A. 5回までです。次に押すべきマスが光ります。\n',
             style: t.bodyLarge,
           ),
         ],
@@ -346,9 +346,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
   late List<List<int>> _board;
   late List<List<int>> _initialBoard;
 
-  // --- ヒント：次に押すべきマスを光らせる（3回制限） ---
   Point<int>? _hintCell;
-  bool _revealHint = false;
   Point<int>? _lastTap;
   Timer? _highlightTimer;
   static const _practiceCell = Point<int>(1, 1);
@@ -535,10 +533,6 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
   void _showHint() {
     if (_showClearOverlay) return;
-    if (_hintCell != null && !_revealHint) {
-      setState(() => _revealHint = true);
-      return;
-    }
     if (_hintLeft <= 0) return;
     final cell = _computeHintCell();
     if (cell == null) {
@@ -549,7 +543,6 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
     }
     setState(() {
       _hintCell = cell;
-      _revealHint = false;
       _hintLeft--;
     });
   }
@@ -632,7 +625,6 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
     _initialBoard = _clone(_board);
 
     _hintCell = null;
-    _revealHint = false;
     _highlightTimer?.cancel();
     _lastTap = null;
     _hintLeft = _hintLimit;
@@ -650,7 +642,6 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
     // リセットは「最初の状態に戻る」のでヒントも復活
     _hintCell = null;
-    _revealHint = false;
     _highlightTimer?.cancel();
     _lastTap = null;
     _hintLeft = _hintLimit;
@@ -666,7 +657,6 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
     setState(() {
       _lastTap = Point(r, c);
       _hintCell = null;
-      _revealHint = false;
       _applyMove(r, c, countMove: true);
     });
 
@@ -711,14 +701,8 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
 
           if (!widget.practice)
             IconButton(
-              tooltip: _hintCell != null && !_revealHint
-                  ? '押すマスを表示'
-                  : 'ヒント（残り $_hintLeft）',
-              onPressed:
-                  !_isSolved() &&
-                      (_hintLeft > 0 || (_hintCell != null && !_revealHint))
-                  ? _showHint
-                  : null,
+              tooltip: 'ヒント（残り $_hintLeft）',
+              onPressed: !_isSolved() && _hintLeft > 0 ? _showHint : null,
               icon: const Icon(Icons.lightbulb_outline),
             ),
 
@@ -746,9 +730,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                   child: Text(
                     widget.practice
                         ? '色のついたマスをタップ。上下左右も一緒に回転します。'
-                        : _revealHint
-                        ? '光ったマスを1回押してください。'
-                        : '色のついた範囲に注目。電球をもう一度押すと、押すマスが分かります。',
+                        : '光ったマスを1回押してください。',
                   ),
                 ),
               Expanded(
@@ -777,17 +759,11 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                               final c = i % _size;
                               final dir = _board[r][c];
                               final cell = Point(r, c);
-                              final hint = _hintCell;
                               final isHint =
                                   (widget.practice &&
                                       _moves == 0 &&
                                       cell == _practiceCell) ||
-                                  (_revealHint && cell == hint);
-                              final inHintRegion =
-                                  hint != null &&
-                                  !_revealHint &&
-                                  (r < _size ~/ 2) == (hint.x < _size ~/ 2) &&
-                                  (c < _size ~/ 2) == (hint.y < _size ~/ 2);
+                                  cell == _hintCell;
                               final tap = _lastTap;
                               final rotated =
                                   tap != null &&
@@ -802,7 +778,7 @@ class _LandoltPuzzlePageState extends State<LandoltPuzzlePage>
                                   decoration: BoxDecoration(
                                     color: rotated
                                         ? colors.tertiaryContainer
-                                        : inHintRegion || isHint
+                                        : isHint
                                         ? colors.primaryContainer
                                         : colors.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(10),
